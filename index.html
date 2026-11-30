@@ -20,11 +20,7 @@
   main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { margin: 0 0 4px; font-size: clamp(24px, 5vw, 34px); letter-spacing: -0.02em; }
   .sub { margin: 0 0 20px; color: var(--muted); }
-  .modes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-  .modes button { border: 1px solid var(--line); background: var(--card); color: var(--fg);
     padding: 8px 14px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px; }
-  .modes button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-  .modeDesc { color: var(--muted); font-size: 14px; margin: -6px 0 16px; min-height: 1.4em; }
   .stage { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 640px) { .stage { grid-template-columns: 1fr; } }
   .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
@@ -64,14 +60,7 @@
 <body>
 <main>
   <h1>🪞 거울 가위바위보</h1>
-  <p class="sub">카메라가 거울이 됩니다. 거울 속의 나와 한 판 붙어 보세요.</p>
-
-  <div class="modes" role="group" aria-label="거울 모드">
-    <button data-mode="rebel" aria-pressed="true">😈 반항하는 거울</button>
-    <button data-mode="past" aria-pressed="false">⏪ 과거의 나</button>
-    <button data-mode="true" aria-pressed="false">🪞 진짜 거울</button>
-  </div>
-  <p class="modeDesc" id="modeDesc"></p>
+  <p class="sub">카메라가 거울이 됩니다. 거울 속의 나와 한 판 붙어 보세요. 물론 상대도 나니까 무조건 비깁니다.</p>
 
   <div class="stage">
     <section class="panel">
@@ -103,9 +92,9 @@
   </div>
 
   <div class="score">
-    <div>나 <b id="sMe">0</b></div>
+    <div>나 <b>0</b></div>
     <div>무 <b id="sTie">0</b></div>
-    <div>거울 <b id="sMirror">0</b></div>
+    <div>거울 <b>0</b></div>
   </div>
   <p class="status" id="status"></p>
 </main>
@@ -114,28 +103,12 @@
 
 <script type="module">
 const MOVES = { rock: { emoji: "✊", name: "바위" }, paper: { emoji: "🖐️", name: "보" }, scissors: { emoji: "✌️", name: "가위" } };
-const KEYS = Object.keys(MOVES);
-const BEATS = { rock: "scissors", paper: "rock", scissors: "paper" };
-const GESTURE_MAP = { Closed_Fist: "rock", Open_Palm: "paper", Victory: "scissors" };
-const MODE_DESC = {
-  rebel: "거울이 반항합니다. 거울 속 내가 마음대로 냅니다.",
-  past: "거울이 한 박자 늦습니다. 거울 속 나는 지난 판에 내가 낸 걸 냅니다. 과거의 나를 이겨 보세요.",
-  true: "정직한 거울입니다. 거울은 언제나 나를 따라 합니다. 영원히 비깁니다.",
-};
+const const GESTURE_MAP = { Closed_Fist: "rock", Open_Palm: "paper", Victory: "scissors" };
 
 const $ = (id) => document.getElementById(id);
 const video = $("video"), snap = $("snap");
-let mode = "rebel", recognizer = null, cameraOn = false, busy = false;
-let current = null, lastPast = null;
-const score = { me: 0, tie: 0, mirror: 0 };
-
-// ---------- 모드 ----------
-document.querySelectorAll(".modes button").forEach((b) => b.addEventListener("click", () => {
-  mode = b.dataset.mode;
-  document.querySelectorAll(".modes button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-  $("modeDesc").textContent = MODE_DESC[mode];
-}));
-$("modeDesc").textContent = MODE_DESC[mode];
+let recognizer = null, cameraOn = false, busy = false;
+let current = null, ties = 0;
 
 // ---------- 카메라 + 손 인식 ----------
 async function init() {
@@ -228,15 +201,8 @@ async function playRound(manualMove) {
   }
   const img = snapshot();
 
-  // 거울이 낼 것
-  let mirrorMove, mirrorImg = img, note = "";
-  if (mode === "rebel") mirrorMove = KEYS[Math.floor(Math.random() * 3)];
-  else if (mode === "true") mirrorMove = move;
-  else {
-    if (lastPast) { mirrorMove = lastPast.move; mirrorImg = lastPast.img; }
-    else { mirrorMove = move; note = " (첫 판은 거울도 따라 해요)"; }
-    lastPast = { move, img };
-  }
+  // 거울은 언제나 나를 따라 한다
+  const mirrorMove = move, mirrorImg = img;
 
   $("myGesture").textContent = `${MOVES[move].emoji} ${MOVES[move].name}`;
   $("mirrorGesture").textContent = `${MOVES[mirrorMove].emoji} ${MOVES[mirrorMove].name}`;
@@ -244,12 +210,10 @@ async function playRound(manualMove) {
   $("mirrorView").innerHTML = (mirrorImg ? `<img src="${mirrorImg}" alt="거울 속의 나" style="transform:scaleX(-1)">` : "")
     + `<div class="bigEmoji">${MOVES[mirrorMove].emoji}</div>`;
 
-  let cls, text;
-  if (move === mirrorMove) { cls = "tie"; text = "비겼다! 🤝" + note; score.tie++; }
-  else if (BEATS[move] === mirrorMove) { cls = "win"; text = "이겼다! 🎉"; score.me++; }
-  else { cls = "lose"; text = "거울한테 졌다… 🪞"; score.mirror++; }
-  $("result").className = "result " + cls; $("result").textContent = text;
-  $("sMe").textContent = score.me; $("sTie").textContent = score.tie; $("sMirror").textContent = score.mirror;
+  ties++;
+  $("result").className = "result tie";
+  $("result").textContent = "비겼다! 🤝";
+  $("sTie").textContent = ties;
 
   busy = false;
   $("playBtn").disabled = false;
