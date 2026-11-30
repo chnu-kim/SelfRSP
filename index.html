@@ -52,15 +52,13 @@
   .manual button { font-size: 32px; width: 64px; height: 64px; border-radius: 14px; cursor: pointer;
     border: 1px solid var(--line); background: var(--card); }
   .hint { color: var(--muted); font-size: 14px; text-align: center; }
-  .score { display: flex; justify-content: center; gap: 28px; font-size: 18px; margin-top: 10px; }
-  .score b { font-size: 26px; font-variant-numeric: tabular-nums; }
   .status { text-align: center; color: var(--muted); font-size: 13px; margin-top: 18px; }
 </style>
 </head>
 <body>
 <main>
   <h1>🪞 거울 가위바위보</h1>
-  <p class="sub">카메라가 거울이 됩니다. 거울 속의 나와 한 판 붙어 보세요. 물론 상대도 나니까 무조건 비깁니다.</p>
+  <p class="sub">카메라가 거울이 됩니다. 거울 속의 나와 한 판 붙어 보세요.</p>
 
   <div class="stage">
     <section class="panel">
@@ -91,11 +89,6 @@
     <div class="hint" id="hint">“보!” 하는 순간 카메라에 손을 보여주세요.</div>
   </div>
 
-  <div class="score">
-    <div>나 <b>0</b></div>
-    <div>무 <b id="sTie">0</b></div>
-    <div>거울 <b>0</b></div>
-  </div>
   <p class="status" id="status"></p>
 </main>
 
@@ -108,7 +101,7 @@ const const GESTURE_MAP = { Closed_Fist: "rock", Open_Palm: "paper", Victory: "s
 const $ = (id) => document.getElementById(id);
 const video = $("video"), snap = $("snap");
 let recognizer = null, cameraOn = false, busy = false;
-let current = null, ties = 0;
+let current = null;
 
 // ---------- 카메라 + 손 인식 ----------
 async function init() {
@@ -210,10 +203,8 @@ async function playRound(manualMove) {
   $("mirrorView").innerHTML = (mirrorImg ? `<img src="${mirrorImg}" alt="거울 속의 나" style="transform:scaleX(-1)">` : "")
     + `<div class="bigEmoji">${MOVES[mirrorMove].emoji}</div>`;
 
-  ties++;
   $("result").className = "result tie";
   $("result").textContent = "비겼다! 🤝";
-  $("sTie").textContent = ties;
 
   busy = false;
   $("playBtn").disabled = false;
